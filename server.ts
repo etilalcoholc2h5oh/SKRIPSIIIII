@@ -29,10 +29,17 @@ async function startServer() {
     return crypto.createHash('md5').update(prompt).digest('hex');
   }
 
-  async function generateWithCache(prompt: string, model: string = "gemini-2.5-flash", customApiKey?: string): Promise<string> {
+  async function generateWithCache(prompt: string, model: string = "gemini-3.7-flash", customApiKey?: string): Promise<string> {
     let currentAi = ai;
     if (customApiKey) {
-      currentAi = new GoogleGenAI({ apiKey: customApiKey });
+      currentAi = new GoogleGenAI({ 
+        apiKey: customApiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build'
+          }
+        }
+      });
     }
     
     if (!currentAi) throw new Error("AI tidak tersedia (API Key belum diatur. Silakan atur di menu Pengaturan)");
@@ -105,9 +112,9 @@ async function startServer() {
   app.post("/api/ai/evaluate", async (req, res) => {
     try {
       const { text, theme, customApiKey } = req.body;
-      const prompt = `Sebagai guru bahasa Arab, evaluasi karangan siswa Madrasah Aliyah berikut berdasarkan tema "${theme}".\n\nKarangan: "${text}"\n\nBerikan evaluasi singkat dalam bahasa Indonesia mencakup:\n1. Koreksi Nahwu/Sharaf dan Imla' jika ada.\n2. Saran perbaikan kosakata (Mufradat).\n3. Apresiasi atau saran umum terkait kesesuaian isi.\nFormat output sebaiknya menggunakan bullet points.`;
+      const prompt = `Sebagai guru bahasa Arab tingkat Madrasah Aliyah Kelas 11, evaluasi karangan siswa berikut berdasarkan tema "${theme}".\n\nKarangan Siswa: "${text}"\n\nBerikan evaluasi terstruktur dalam bahasa Indonesia mencakup:\n1. Koreksi Nahwu/Sharaf dan Imla' jika ada.\n2. Saran pengayaan kosakata (Mufradat) kontekstual Kelas 11.\n3. Apresiasi dan masukan terkait alur gagasan/fikrah.\nGunakan format poin-poin yang mudah dipahami siswa.`;
       
-      const result = await generateWithCache(prompt, "gemini-2.5-flash", customApiKey);
+      const result = await generateWithCache(prompt, "gemini-3.7-flash", customApiKey);
       res.json({ result });
     } catch (err: any) {
       console.error("Evaluate error:", err);
@@ -118,12 +125,12 @@ async function startServer() {
   app.post("/api/ai/rubric", async (req, res) => {
     try {
       const { text, theme, customApiKey } = req.body;
-      const prompt = `Sebagai pakar penilaian Insya' Muwajjah (bahasa Arab) tingkat Madrasah Aliyah, lakukan penilaian analitis terhadap karangan siswa pada tema "${theme}".
+      const prompt = `Sebagai pakar penilaian Insya' Muwajjah (bahasa Arab) tingkat Madrasah Aliyah Kelas 11, lakukan penilaian analitis terhadap karangan siswa pada tema "${theme}".
 Karangan: "${text}"
 
 Berikan penilaian 4 aspek rubrik (skor integer masing-masing 0 - 25):
 1. Fikrah (Kesesuaian Isi & Gagasan): 0 - 25
-2. Tarkib (Struktur Kalimat & Kaidah Nahwu): 0 - 25
+2. Tarkib (Struktur Kalimat & Kaidah Nahwu Kelas 11): 0 - 25
 3. Mufradat (Kekayaan & Ketepatan Kosakata): 0 - 25
 4. Imla (Ejaan, Penulisan Huruf & Harakat): 0 - 25
 
@@ -138,7 +145,7 @@ KEMBALIKAN HANYA FORMAT JSON MURNI TANPA MARKDOWN BACKTICKS seperti ini:
   "feedback": "Koreksi dan saran perbaikan..."
 }`;
       
-      const rawResult = await generateWithCache(prompt, "gemini-2.5-flash", customApiKey);
+      const rawResult = await generateWithCache(prompt, "gemini-3.7-flash", customApiKey);
       let parsed = null;
       try {
         const cleanJson = rawResult.replace(/```json/g, '').replace(/```/g, '').trim();
@@ -163,9 +170,9 @@ KEMBALIKAN HANYA FORMAT JSON MURNI TANPA MARKDOWN BACKTICKS seperti ini:
   app.post("/api/ai/harakat", async (req, res) => {
     try {
       const { text, customApiKey } = req.body;
-      const prompt = `Berikan harakat lengkap (tashkil) pada teks Arab gundul berikut dengan kaidah nahwu dan sharaf yang benar.\nHanya kembalikan teks Arab berharakatnya saja tanpa penjelasan apapun.\n\nTeks: "${text}"`;
+      const prompt = `Berikan harakat lengkap (tashkil) pada teks Arab gundul berikut dengan kaidah nahwu dan sharaf yang benar sesuai kurikulum Madrasah Aliyah.\nHanya kembalikan teks Arab berharakatnya saja tanpa penjelasan apapun.\n\nTeks: "${text}"`;
       
-      const result = await generateWithCache(prompt, "gemini-2.5-flash", customApiKey);
+      const result = await generateWithCache(prompt, "gemini-3.7-flash", customApiKey);
       res.json({ result });
     } catch (err: any) {
       console.error("Harakat error:", err);
@@ -176,9 +183,9 @@ KEMBALIKAN HANYA FORMAT JSON MURNI TANPA MARKDOWN BACKTICKS seperti ini:
   app.post("/api/ai/suggest", async (req, res) => {
     try {
       const { text, theme, customApiKey } = req.body;
-      const prompt = `Seorang siswa sedang menulis karangan bahasa Arab tentang "${theme}". Tulisannya sejauh ini: "${text}"\n\nBerikan 2 ide kalimat bahasa Arab selanjutnya (lengkap dengan harakat) yang bisa ia gunakan untuk melanjutkan karangan ini, beserta terjemahan bahasa Indonesianya.`;
+      const prompt = `Seorang siswa Madrasah Aliyah Kelas 11 sedang menulis karangan bahasa Arab tentang "${theme}". Tulisannya sejauh ini: "${text}"\n\nBerikan 2 ide kalimat bahasa Arab selanjutnya (lengkap dengan harakat) yang kontekstual dan menggunakan kaidah/kosakata yang baik, beserta terjemahan bahasa Indonesianya.`;
       
-      const result = await generateWithCache(prompt, "gemini-2.5-flash", customApiKey);
+      const result = await generateWithCache(prompt, "gemini-3.7-flash", customApiKey);
       res.json({ result });
     } catch (err: any) {
       console.error("Suggest error:", err);
@@ -191,7 +198,7 @@ KEMBALIKAN HANYA FORMAT JSON MURNI TANPA MARKDOWN BACKTICKS seperti ini:
       const { text, customApiKey } = req.body;
       const prompt = `Perbaiki kesalahan tata bahasa (nahwu, sharaf, imla) pada teks bahasa Arab berikut tanpa mengubah makna aslinya secara drastis. Hanya kembalikan teks bahasa Arab yang sudah diperbaiki tanpa penjelasan apapun.\n\nTeks: "${text}"`;
       
-      const result = await generateWithCache(prompt, "gemini-2.5-flash", customApiKey);
+      const result = await generateWithCache(prompt, "gemini-3.7-flash", customApiKey);
       res.json({ result });
     } catch (err: any) {
       console.error("Fix error:", err);
@@ -202,13 +209,48 @@ KEMBALIKAN HANYA FORMAT JSON MURNI TANPA MARKDOWN BACKTICKS seperti ini:
   app.post("/api/ai/translate", async (req, res) => {
     try {
       const { text, customApiKey } = req.body;
-      const prompt = `Terjemahkan teks bahasa Arab berikut ke dalam bahasa Indonesia yang baik dan benar.\n\nTeks: "${text}"`;
+      const prompt = `Terjemahkan teks bahasa Arab berikut ke dalam bahasa Indonesia yang baik, lugas, dan benar.\n\nTeks: "${text}"`;
       
-      const result = await generateWithCache(prompt, "gemini-2.5-flash", customApiKey);
+      const result = await generateWithCache(prompt, "gemini-3.7-flash", customApiKey);
       res.json({ result });
     } catch (err: any) {
       console.error("Translate error:", err);
       res.status(500).json({ error: "Gagal menerjemahkan teks: " + (err.message || "") });
+    }
+  });
+
+  app.post("/api/ai/visual-prompt", async (req, res) => {
+    try {
+      const { text, customApiKey } = req.body;
+      const prompt = `Anda adalah sutradara visual edukatif untuk materi bahasa Arab Madrasah Aliyah Kelas 11.
+Analisis teks karangan bahasa Arab siswa berikut. Pecah menjadi 2-6 adegan berurutan yang menggambarkan alur cerita secara kronologis dan 100% SESUAI ARTI KATA ASLINYA (sangat akurat dan nyambung).
+
+Untuk setiap adegan berikan objek JSON dengan properti:
+1. "arabic": Potongan kalimat bahasa Arab aslinya (berharakat lengkap).
+2. "indoMeaning": Terjemahan bahasa Indonesia yang jelas, akurat, dan tepat makna.
+3. "sceneTitle": Judul adegan konkret (misal: "Membeli Buah Segar", "Memeriksa Pasien di Ruang Dokter", "Wukuf di Padang Arafah").
+4. "visualSceneEn": Deskripsi foto fotorealistis nyata dalam bahasa Inggris yang detail menggambarkan aksi nyata di kalimat tersebut (contoh: "A customer holding fresh ripe fruits at a grocery fruit counter, authentic real photography, natural soft lighting, crisp 4k detail, no cartoons, no anime").
+5. "categoryIcon": Emoji atau simbol yang paling merefleksikan adegan (contoh: "🛒", "🩺", "🕋", "✈️", "🌱", "💻").
+
+Kembalikan HANYA format JSON valid tanpa tanda backtick markdown:
+[
+  {
+    "arabic": "ذَهَبْتُ مَعَ أُمِّي إِلَى السُّوقِ الْمَرْكَزِيِّ",
+    "indoMeaning": "Saya pergi bersama ibuku ke supermarket",
+    "sceneTitle": "Pergi ke Supermarket Bersama Ibu",
+    "visualSceneEn": "A mother and teenage son walking in a bright clean modern supermarket aisle with grocery shopping cart, realistic documentary photography, warm natural lighting",
+    "categoryIcon": "🛒"
+  }
+]
+
+Teks Bahasa Arab Siswa:
+"${text}"`;
+      
+      const result = await generateWithCache(prompt, "gemini-3.7-flash", customApiKey);
+      res.json({ result: result.trim() });
+    } catch (err: any) {
+      console.error("Visual prompt error:", err);
+      res.status(500).json({ error: "Gagal memproses visual: " + (err.message || "") });
     }
   });
 
